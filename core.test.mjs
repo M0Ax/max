@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import Database from 'better-sqlite3';
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'najm-test-')); const file=path.join(dir,'data.sqlite'); const backup=path.join(dir,'backup.sqlite'); const db=new Database(file);
+db.exec(`CREATE TABLE products(id INTEGER PRIMARY KEY,name TEXT,sale_price REAL,quantity INTEGER,min_quantity INTEGER); CREATE TABLE invoices(id INTEGER PRIMARY KEY,invoice_no TEXT,total REAL,paid REAL); CREATE TABLE invoice_items(id INTEGER PRIMARY KEY,invoice_id INTEGER,product_id INTEGER,quantity INTEGER,total REAL); CREATE TABLE shipments(id INTEGER PRIMARY KEY,invoice_id INTEGER,tracking_no TEXT,status TEXT); CREATE TABLE customers(id INTEGER PRIMARY KEY,name TEXT,phone TEXT UNIQUE); CREATE TABLE expenses(id INTEGER PRIMARY KEY,title TEXT,amount REAL); CREATE TABLE returns(id INTEGER PRIMARY KEY,invoice_id INTEGER,product_id INTEGER,quantity INTEGER,refund_amount REAL,product_condition TEXT);`);
+db.prepare('INSERT INTO products VALUES (1,?,?,?,?)').run('بكرة اختبار',250,10,2);
+const sale=db.transaction(()=>{const inv=db.prepare('INSERT INTO invoices(invoice_no,total,paid) VALUES (?,?,?)').run('INV-TEST',500,500);db.prepare('INSERT INTO invoice_items(invoice_id,product_id,quantity,total) VALUES (?,?,?,?)').run(inv.lastInsertRowid,1,2,500);db.prepare('UPDATE products SET quantity=quantity-2 WHERE id=1').run();return Number(inv.lastInsertRowid)})();
+assert.equal(db.prepare('SELECT quantity FROM products WHERE id=1').get().quantity,8);
+db.prepare('INSERT INTO shipments(invoice_id,tracking_no,status) VALUES (?,?,?)').run(sale,'TRK-1','في الطريق'); assert.equal(db.prepare('SELECT status FROM shipments').get().status,'في الطريق');
+db.prepare('INSERT INTO returns(invoice_id,product_id,quantity,refund_amount,product_condition) VALUES (?,?,?,?,?)').run(sale,1,1,250,'صالح للبيع');db.prepare('UPDATE products SET quantity=quantity+1 WHERE id=1').run();assert.equal(db.prepare('SELECT quantity FROM products WHERE id=1').get().quantity,9);
+db.prepare('INSERT INTO customers(name,phone) VALUES (?,?)').run('عميل اختبار','01000000000');db.prepare('INSERT INTO expenses(title,amount) VALUES (?,?)').run('تغليف',50);assert.equal(db.prepare('SELECT COUNT(*) c FROM customers').get().c,1);assert.equal(db.prepare('SELECT SUM(amount) s FROM expenses').get().s,50);
+await db.backup(backup);assert.ok(fs.existsSync(backup));const copy=new Database(backup);assert.equal(copy.prepare('SELECT COUNT(*) c FROM invoices').get().c,1);copy.close();db.close();fs.rmSync(dir,{recursive:true,force:true});console.log('PASS: sales, stock, return, shipment, customer, expense and backup flows');

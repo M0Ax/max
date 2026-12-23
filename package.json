@@ -1,0 +1,44 @@
+{
+  "name": "najm-el-bahr-management",
+  "version": "0.1.0",
+  "description": "نجم البحر لأدوات الصيد - نظام إدارة تجاري لسطح المكتب",
+  "main": "dist-electron/main.js",
+  "author": "Najm El Bahr",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron .\"",
+    "build": "tsc -p tsconfig.electron.json && vite build",
+    "build:win": "tsc -p tsconfig.electron.json && vite build && electron-builder --win nsis --x64",
+    "check": "tsc -b --noEmit",
+    "test": "node tests/core.test.mjs",
+    "start": "electron ."
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "latest",
+    "better-sqlite3": "latest",
+    "lucide-react": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "vite": "latest"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "latest",
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "concurrently": "latest",
+    "electron": "latest",
+    "electron-builder": "latest",
+    "typescript": "latest",
+    "wait-on": "latest"
+  },
+  "build": {
+    "appId": "com.najmelbahr.management",
+    "productName": "نجم البحر لأدوات الصيد",
+    "directories": { "output": "release" },
+    "files": ["dist/**/*", "dist-electron/**/*", "package.json"],
+    "win": { "target": "nsis", "artifactName": "Najm-El-Bahr-Setup-${version}-${arch}.${ext}" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "shortcutName": "نجم البحر لأدوات الصيد", "deleteAppDataOnUninstall": false }
+  }
+}
